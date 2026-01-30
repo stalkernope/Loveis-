@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Private Chat</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0a84ff">
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+body{margin:0;font-family:-apple-system,system-ui;background:#0b1220;color:#fff;height:100vh;display:flex;flex-direction:column}
+header{padding:14px;text-align:center;background:#0a84ff;font-weight:600}
+#pin,#chat{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#chat{display:none}
+#pin input{font-size:24px;padding:12px;border-radius:14px;border:none;width:160px;text-align:center}
+#pin button{margin-top:16px;width:64px;height:64px;border-radius:50%;border:none;font-size:28px}
+#messages{flex:1;width:100%;overflow-y:auto;padding:12px;box-sizing:border-box}
+.msg{max-width:70%;padding:10px 14px;border-radius:18px;margin-bottom:8px}
+.me{align-self:flex-end;background:#0a84ff}
+.other{align-self:flex-start;background:#1c2a44}
+footer{display:flex;gap:8px;padding:10px;background:#111}
+footer input{flex:1;border-radius:18px;border:none;padding:12px}
+footer button{width:48px;border-radius:50%;border:none;font-size:20px}
+</style>
+</head>
+
+<body>
+<header>Private Chat</header>
+
+<div id="pin">
+<h3>Введите PIN</h3>
+<input id="pinInput" type="password" maxlength="4">
+<button onclick="enter()">→</button>
+</div>
+
+<div id="chat">
+<div id="messages"></div>
+<footer>
+<input id="text" placeholder="Сообщение">
+<button onclick="send()">→</button>
+</footer>
+</div>
+
+<script>
+const PIN = "0412";
+
+const supabase = supabase.createClient(
+  "https://zgyyebndcicgmrqrkvpy.supabase.co",
+  "sb_publishable_RRGPm1-pgQflLNOxvdYV0g_HvE74ccT"
+);
+
+const uid = localStorage.getItem("uid") || crypto.randomUUID();
+localStorage.setItem("uid", uid);
+
+function enter(){
+  if(pinInput.value === PIN){
+    document.getElementById("pin").style.display="none";
+    document.getElementById("chat").style.display="flex";
+    load();
+  }
+}
+
+async function load(){
+  const {data} = await supabase
+    .from("messages")
+    .select("*")
+    .order("created_at",{ascending:true});
+  data?.forEach(add);
+}
+
+function add(m){
+  const d=document.createElement("div");
+  d.className="msg "+(m.uid===uid?"me":"other");
+  d.textContent=m.text;
+  messages.appendChild(d);
+  messages.scrollTop=messages.scrollHeight;
+}
+
+async function send(){
+  if(!text.value) return;
+  const m={text:text.value,uid};
+  add(m);
+  text.value="";
+  await supabase.from("messages").insert(m);
+}
+</script>
+</body>
+</html>
